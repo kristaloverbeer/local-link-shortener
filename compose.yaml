@@ -1,0 +1,55 @@
+---
+services:
+  database:
+    image: postgres:17-alpine
+    container_name: link-shortener-db
+    env_file:
+      - .env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5432:5432"
+    networks:
+      - net
+
+  queue:
+    image: redis:8-alpine
+    container_name: link-shortener-queue
+    ports:
+      - "6379:6379"
+    networks:
+      - net
+
+  api:
+    build: .
+    container_name: link-shortener-api
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    depends_on:
+      - database
+      - queue
+    networks:
+      - net
+    develop:
+      watch:
+        - action: sync
+          path: .
+          target: /app
+          ignore:
+            - __pycache__
+            - .pytest_cache
+            - .ruff_cache
+            - .venv
+            - .git
+
+        - action: rebuild
+          path: ./uv.lock
+    command: ["fastapi", "dev", "--host", "0.0.0.0", "app/main.py"]
+
+networks:
+  net:
+    driver: bridge
