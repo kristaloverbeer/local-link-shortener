@@ -1,4 +1,4 @@
-from app.models import *  # noqa: F403
+from app.infrastructure.models.url_model import *  # noqa: F403
 from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config
@@ -71,7 +71,7 @@ def run_migrations_online() -> None:
     # Override the sqlalchemy.url from the config with our environment variable
     configuration = config.get_section(config.config_ini_section, {})
     configuration["sqlalchemy.url"] = get_database_url()
-    
+
     connectable = engine_from_config(
         configuration,
         prefix="sqlalchemy.",
