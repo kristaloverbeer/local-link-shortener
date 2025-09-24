@@ -27,6 +27,8 @@ services:
     container_name: link-shortener-api
     env_file:
       - .env
+    environment:
+      DOCKER_CONTAINER: "true"
     ports:
       - "8000:8000"
     depends_on:
@@ -49,6 +51,35 @@ services:
         - action: rebuild
           path: ./uv.lock
     command: ["fastapi", "dev", "--host", "0.0.0.0", "app/main.py"]
+
+  worker:
+    build: .
+    container_name: link-shortener-worker
+    env_file:
+      - .env
+    environment:
+      DOCKER_CONTAINER: "true"
+    depends_on:
+      - database
+      - queue
+      - api  # Wait for API to be ready before starting worker
+    networks:
+      - net
+    develop:
+      watch:
+        - action: sync
+          path: .
+          target: /app
+          ignore:
+            - __pycache__
+            - .pytest_cache
+            - .ruff_cache
+            - .venv
+            - .git
+
+        - action: rebuild
+          path: ./uv.lock
+    command: ["uv", "run", "python", "-m", "app.workers.url_shortener_worker"]
 
 networks:
   net:

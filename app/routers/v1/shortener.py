@@ -14,7 +14,7 @@ from app.infrastructure.schemas import UrlRequest, UrlResponse
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1", tags=["v1", "shortener"])
+router = APIRouter(prefix="/api/v1", tags=["shortener"])
 
 
 @router.get("/{short_code}")
@@ -22,14 +22,16 @@ async def redirect(
     short_code: str,
     redirect_url_use_case: RedirectUrlUseCase = Depends(get_redirect_url_use_case),
 ):
-    url_entity, redirect = await redirect_url_use_case.execute(short_code)
-    if not url_entity:
-        return JSONResponse(status_code=404, content={"error": "URL not found"})
-
-    if not redirect:
-        return JSONResponse(status_code=200, content=url_entity.model_dump())
-
-    return RedirectResponse(status_code=302, url=url_entity.url)
+    try:
+        url_entity, redirect = await redirect_url_use_case.execute(short_code)
+        if not url_entity:
+            return JSONResponse(status_code=404, content={"error": "URL not found"})
+        if not redirect:
+            return JSONResponse(status_code=200, content=url_entity.model_dump())
+        return RedirectResponse(status_code=302, url=url_entity.url)
+    except Exception as e:
+        logger.error(f"Failed to handle redirect for {short_code}: {str(e)}")
+        raise HTTPException(status_code=500, detail="Internal server error")
 
 
 @router.post("/shorten", response_model=UrlResponse)

@@ -1,4 +1,5 @@
 from app.infrastructure.models.url_model import *  # noqa: F403
+from app.infrastructure.models.task_model import *  # noqa: F403
 from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config
